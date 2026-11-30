@@ -211,6 +211,10 @@ quantlab_admin_start('Заявки — админка AM QuantLab');
                     $hasIn = $inbound > 0;
                     $status = quantlab_lead_reply_status($last, $unread, $hasIn);
                     $name = trim((string) ($lead['name'] ?? ''));
+                    $helloName = $name;
+                    if ((string) ($lead['market'] ?? '') === 'mail' && strcasecmp($helloName, $email) === 0) {
+                        $helloName = '';
+                    }
                     $payload = [
                         'id' => $leadId,
                         'email' => $email,
@@ -218,7 +222,7 @@ quantlab_admin_start('Заявки — админка AM QuantLab');
                         'subject' => !empty($lead['robot_title'])
                             ? ('AM QuantLab: по заявке «' . $lead['robot_title'] . '»')
                             : 'AM QuantLab: по вашей заявке',
-                        'body' => ($name !== '' ? ('Здравствуйте, ' . $name . '.') : 'Здравствуйте.') . "\n\n",
+                        'body' => ($helloName !== '' ? ('Здравствуйте, ' . $helloName . '.') : 'Здравствуйте.') . "\n\n",
                         'task' => (string) ($lead['message'] ?? ''),
                     ];
                     if ($leadId > 0) {

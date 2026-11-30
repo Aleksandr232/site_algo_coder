@@ -568,6 +568,66 @@ function quantlab_lead_rate_limited_file(array $rows, string $ip): bool
     return $n >= 8;
 }
 
+function quantlab_lead_open_outreach(string $email, string $name): array
+{
+    $email = trim($email);
+    $name = trim($name);
+    $lead = [
+        'name' => $name,
+        'contact' => $email,
+        'email' => $email,
+        'market' => 'mail',
+        'message' => 'Исходящее письмо лаборатории. Ответ клиента попадает в этот диалог.',
+        'robot_slug' => '',
+        'robot_title' => '',
+        'robot_price' => '',
+        'ip' => '',
+        'created_at' => date('c'),
+    ];
+    $pdo = quantlab_db();
+    if ($pdo) {
+        $st = $pdo->prepare(
+            'INSERT INTO leads (name, contact, email, market, message, ip, created_at, robot_slug, robot_title, robot_price)
+             VALUES (?,?,?,?,?,?,?,?,?,?)'
+        );
+        $st->execute([
+            $lead['name'] !== '' ? $lead['name'] : $email,
+            $lead['contact'],
+            $lead['email'],
+            $lead['market'],
+            $lead['message'],
+            null,
+            date('Y-m-d H:i:s'),
+            null,
+            null,
+            null,
+        ]);
+        $lead['id'] = (int) $pdo->lastInsertId();
+        if ($lead['name'] === '') {
+            $lead['name'] = $email;
+        }
+        return $lead;
+    }
+
+    $rows = [];
+    $path = quantlab_leads_file();
+    if (is_file($path)) {
+        $decoded = json_decode((string) file_get_contents($path), true);
+        $rows = is_array($decoded) ? $decoded : [];
+    }
+    $max = 0;
+    foreach ($rows as $row) {
+        $max = max($max, (int) ($row['id'] ?? 0));
+    }
+    $lead['id'] = $max + 1;
+    if ($lead['name'] === '') {
+        $lead['name'] = $email;
+    }
+    $rows[] = $lead;
+    file_put_contents($path, json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX);
+    return $lead;
+}
+
 function quantlab_lead_market_label(string $market): string
 {
     $map = [
@@ -579,6 +639,7 @@ function quantlab_lead_market_label(string $market): string
         'multi' => 'Несколько площадок',
         'fintech' => 'Сервис для финтех-продукта',
         'ready' => 'Готовый робот',
+        'mail' => 'Письмо из админки',
     ];
     return $map[$market] ?? $market;
 }

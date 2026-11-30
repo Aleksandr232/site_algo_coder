@@ -715,7 +715,7 @@ function quantlab_outreach_letter(string $name = ''): array
     $site = quantlab_mail_site();
     $email = function_exists('quantlab_site_email') ? quantlab_site_email() : 'info@amquantlab.ru';
     $subject = 'Торговые алгоритмы и роботы — AM QuantLab';
-    $intro = $hello . "\n\nЛаборатория AM QuantLab. Делаем продукты для трейдинга под конкретную задачу.";
+    $intro = $hello . "\n\nПишет лаборатория AM QuantLab. Делаем продукты для трейдинга под конкретную задачу.";
     $rows = [
         'Алгоритмы' => 'Торговые алгоритмы: правила входа, стопа и объёма в коде',
         'MetaTrader 5' => 'Торговые роботы и советники на MQL5',
@@ -780,15 +780,43 @@ function quantlab_outreach_send(string $raw, string $name = ''): array
         throw new InvalidArgumentException('За один раз можно отправить не больше 20 адресов');
     }
     $letter = quantlab_outreach_letter($name);
+    $from = quantlab_env('SMTP_FROM', quantlab_env('SMTP_USER', 'info@amquantlab.ru'));
     $sent = [];
     $failed = [];
+    $ids = [];
     foreach ($emails as $email) {
+        $lead = null;
         try {
-            quantlab_mail_send($letter['subject'], $letter['text'], $letter['html'], null, [$email]);
+            if (!function_exists('quantlab_lead_open_outreach')) {
+                throw new RuntimeException('Диалог заявок недоступен');
+            }
+            $lead = quantlab_lead_open_outreach($email, $name);
+            $leadId = (int) ($lead['id'] ?? 0);
+            $mid = quantlab_mail_send($letter['subject'], $letter['text'], $letter['html'], null, [$email], [
+                'lead_id' => $leadId,
+            ]);
+            if ($leadId > 0 && function_exists('quantlab_lead_thread_add')) {
+                quantlab_lead_thread_add($leadId, [
+                    'dir' => 'out',
+                    'kind' => 'reply',
+                    'from' => $from,
+                    'to' => $email,
+                    'subject' => $letter['subject'],
+                    'body' => $letter['text'],
+                    'message_id' => $mid,
+                    'read' => true,
+                ]);
+            }
             $sent[] = $email;
+            if ($leadId > 0) {
+                $ids[$email] = $leadId;
+            }
         } catch (Throwable $e) {
+            if ($lead && function_exists('quantlab_lead_delete')) {
+                quantlab_lead_delete((int) ($lead['id'] ?? 0));
+            }
             $failed[] = $email . ': ' . $e->getMessage();
         }
     }
-    return ['sent' => $sent, 'failed' => $failed, 'greeting' => $letter['greeting']];
+    return ['sent' => $sent, 'failed' => $failed, 'ids' => $ids, 'greeting' => $letter['greeting']];
 }
