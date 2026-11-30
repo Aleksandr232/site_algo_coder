@@ -3363,6 +3363,39 @@ button.parsed-stamp.is-loading {
   margin-top: 20px;
 }
 
+.admin-form label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-form input:not([type="checkbox"]):not([type="radio"]),
+.admin-form select,
+.admin-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #090d14;
+  color: var(--text);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font: 500 15px/1.45 Manrope, system-ui, sans-serif;
+  appearance: none;
+  outline: none;
+}
+
+.admin-form input:not([type="checkbox"]):not([type="radio"]):focus,
+.admin-form select:focus,
+.admin-form textarea:focus {
+  border-color: rgba(61, 255, 164, 0.55);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+
+.admin-form textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
 .field-hint {
   color: var(--muted);
   font-size: 13px;

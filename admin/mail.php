@@ -63,7 +63,7 @@ quantlab_admin_start('Письмо — админка AM QuantLab');
           <p style="white-space:pre-wrap"><?= quantlab_h($letter['text']) ?></p>
         </div>
 
-        <form class="admin-form" method="post">
+        <form class="glass pad form admin-form" method="post">
           <input type="hidden" name="csrf" value="<?= quantlab_h(quantlab_csrf_token()) ?>" />
           <label>
             Кому
