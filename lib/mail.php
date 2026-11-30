@@ -683,3 +683,112 @@ function quantlab_lead_reply_mail(array $lead, string $body, string $subject = '
     }
     return ['ok' => true, 'to' => $email, 'from' => $from, 'subject' => $subject, 'name' => $name];
 }
+
+function quantlab_mail_greeting(?DateTimeInterface $moment = null): string
+{
+    $at = $moment instanceof DateTimeInterface
+        ? DateTimeImmutable::createFromInterface($moment)->setTimezone(new DateTimeZone('Europe/Moscow'))
+        : new DateTimeImmutable('now', new DateTimeZone('Europe/Moscow'));
+    $hour = (int) $at->format('G');
+    if ($hour >= 5 && $hour < 12) {
+        return 'Доброе утро';
+    }
+    if ($hour >= 12 && $hour < 17) {
+        return 'Добрый день';
+    }
+    return 'Добрый вечер';
+}
+
+function quantlab_outreach_letter(string $name = ''): array
+{
+    $name = trim(preg_replace('/\s+/u', ' ', $name) ?? '');
+    if (function_exists('mb_strlen') && mb_strlen($name) > 80) {
+        $name = mb_substr($name, 0, 80);
+    } elseif (strlen($name) > 80) {
+        $name = substr($name, 0, 80);
+    }
+    $hello = quantlab_mail_greeting();
+    if ($name !== '') {
+        $hello .= ', ' . $name;
+    }
+    $hello .= '.';
+    $site = quantlab_mail_site();
+    $email = function_exists('quantlab_site_email') ? quantlab_site_email() : 'info@amquantlab.ru';
+    $subject = 'Торговые алгоритмы и роботы — AM QuantLab';
+    $intro = $hello . "\n\nПишет Александр, AM QuantLab. Делаем продукты для трейдинга под конкретную задачу.";
+    $rows = [
+        'Алгоритмы' => 'Торговые алгоритмы: правила входа, стопа и объёма в коде',
+        'MetaTrader 5' => 'Торговые роботы и советники на MQL5',
+        'TradingView' => 'Индикаторы для TradingView',
+        'Обучение' => 'Личные кабинеты для обучения трейдингу',
+        'API' => 'Подключение к официальным API: Финам, Т-Инвестиции, Bybit, OKX и Binance',
+    ];
+    $body = 'Если задача уже есть, ответьте на это письмо или напишите на ' . $email . '.';
+    $note = 'Разработка не обещает доход. Прошлый результат стратегии не гарантирует такой же результат на счёте.';
+    $lines = [$intro, ''];
+    foreach ($rows as $label => $value) {
+        $lines[] = $label . ': ' . $value;
+    }
+    $lines[] = '';
+    $lines[] = $body;
+    $lines[] = $note;
+    $lines[] = $site;
+    $text = implode("\n", $lines);
+    $html = quantlab_mail_layout([
+        'eyebrow' => 'AM QUANTLAB',
+        'title' => 'Продукты для трейдинга',
+        'preheader' => $hello . ' Торговые алгоритмы, роботы MT5, индикаторы TradingView и кабинеты для обучения.',
+        'intro' => $intro,
+        'rows' => $rows,
+        'body' => $body,
+        'note' => $note,
+        'cta_href' => $site . '/#contact',
+        'cta_label' => 'Написать в лабораторию',
+    ]);
+    return [
+        'subject' => $subject,
+        'text' => $text,
+        'html' => $html,
+        'greeting' => $hello,
+    ];
+}
+
+function quantlab_outreach_addresses(string $raw): array
+{
+    $parts = preg_split('/[\s,;]+/u', $raw) ?: [];
+    $emails = [];
+    foreach ($parts as $part) {
+        $email = trim((string) $part);
+        if ($email === '' || !quantlab_mail_is_email($email)) {
+            continue;
+        }
+        $emails[strtolower($email)] = $email;
+    }
+    return array_values($emails);
+}
+
+function quantlab_outreach_send(string $raw, string $name = ''): array
+{
+    if (!quantlab_mail_enabled()) {
+        throw new RuntimeException('SMTP не настроен: укажите SMTP_USER и SMTP_PASSWORD в .env');
+    }
+    $emails = quantlab_outreach_addresses($raw);
+    if (!$emails) {
+        throw new InvalidArgumentException('Укажите почту в формате name@mail.ru');
+    }
+    if (count($emails) > 20) {
+        throw new InvalidArgumentException('За один раз можно отправить не больше 20 адресов');
+    }
+    $letter = quantlab_outreach_letter($name);
+    $sent = [];
+    $failed = [];
+    foreach ($emails as $email) {
+        try {
+            quantlab_mail_send($letter['subject'], $letter['text'], $letter['html'], null, [$email]);
+            $sent[] = $email;
+        } catch (Throwable $e) {
+            $failed[] = $email . ': ' . $e->getMessage();
+        }
+    }
+    return ['sent' => $sent, 'failed' => $failed, 'greeting' => $letter['greeting']];
+}

@@ -96,6 +96,7 @@ function quantlab_admin_start(string $title): void
           <a href="/admin/strategies.php">Стратегии</a>
           <a href="/admin/ready.php">Продукты</a>
           <a href="/admin/leads.php">Заявки</a>
+          <a href="/admin/mail.php">Письмо</a>
           <a href="/admin/metrika.php">Метрика</a>
           <a href="/admin/author.php">Автор</a>
           <a href="/admin/edit.php">Новая</a>
