@@ -724,14 +724,12 @@ function quantlab_outreach_letter(string $name = ''): array
         'API' => 'Подключение к официальным API: Финам, Т-Инвестиции, Bybit, OKX и Binance',
     ];
     $body = 'Если задача уже есть, ответьте на это письмо или напишите на ' . $email . '.';
-    $note = 'Разработка не обещает доход. Прошлый результат стратегии не гарантирует такой же результат на счёте.';
     $lines = [$intro, ''];
     foreach ($rows as $label => $value) {
         $lines[] = $label . ': ' . $value;
     }
     $lines[] = '';
     $lines[] = $body;
-    $lines[] = $note;
     $lines[] = $site;
     $text = implode("\n", $lines);
     $html = quantlab_mail_layout([
@@ -741,7 +739,6 @@ function quantlab_outreach_letter(string $name = ''): array
         'intro' => $intro,
         'rows' => $rows,
         'body' => $body,
-        'note' => $note,
         'cta_href' => $site . '/#contact',
         'cta_label' => 'Написать в лабораторию',
     ]);
