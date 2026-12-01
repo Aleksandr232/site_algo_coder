@@ -531,7 +531,7 @@ function quantlab_render_header_nav(array $opts = []): void
     };
     ?>
         <nav class="nav" id="nav">
-          <?php $item('/robots/', 'Продукты', $active === 'robots'); ?>
+          <?php $item('/robots/', 'Купить робота', $active === 'robots'); ?>
           <?php $item($p . '#case', 'Кейсы'); ?>
           <?php $item($blog, 'Блог', $active === 'blog'); ?>
           <div class="nav-more">
@@ -690,7 +690,7 @@ function quantlab_render_end(): void
         <p class="footer-links">
           <a href="/">Главная</a>
           <a href="/blog/">Блог</a>
-          <a href="/robots/">Продукты</a>
+          <a href="/robots/">Купить торгового робота</a>
           <a href="/#case">Кейсы</a>
           <a href="/#author">Автор</a>
           <a href="/#faq">FAQ</a>

@@ -20,8 +20,8 @@ foreach ($items as $i => $item) {
 $extra = quantlab_json_ld([
     '@context' => 'https://schema.org',
     '@type' => 'CollectionPage',
-    'name' => 'Продукты — роботы, индикаторы и утилиты MQL — AM QuantLab',
-    'description' => 'Каталог продуктов AM QuantLab: готовые роботы, индикаторы и утилиты MQL4/MQL5. Цена, заявка или виджет покупки.',
+    'name' => 'Купить торгового робота — AM QuantLab',
+    'description' => 'Купить торгового робота AM QuantLab: готовые алгоритмы для Финам, Тинькофф, Bybit, OKX и Binance. Цена на карточке.',
     'inLanguage' => 'ru-RU',
     'url' => $canonical,
     'isPartOf' => ['@id' => quantlab_org_id()],
@@ -32,9 +32,9 @@ $extra = quantlab_json_ld([
 ]);
 
 quantlab_render_start([
-    'title' => 'Продукты — роботы, индикаторы и утилиты MQL4/MQL5 — AM QuantLab',
-    'description' => 'Продукты AM QuantLab: готовые роботы под Финам, Тинькофф, Bybit, OKX и Binance, индикаторы и утилиты MQL4/MQL5. Цена на странице, заявка или виджет покупки.',
-    'keywords' => 'готовые торговые роботы, индикаторы mql5, индикаторы mql4, утилиты mql5, купить советник mql4, робот для мосбиржи',
+    'title' => 'Купить торгового робота — готовые алгоритмы AM QuantLab',
+    'description' => 'Купить торгового робота AM QuantLab: готовые алгоритмы для Финам, Тинькофф, Bybit, OKX и Binance. Цена на карточке, свой робот от 20 000 ₽.',
+    'keywords' => 'купить торгового робота, готовые торговые роботы, робот для мосбиржи, индикаторы mql5, утилиты mql5, купить советник mql4',
     'canonical' => $canonical,
     'active' => 'robots',
     'body_class' => 'page-inner page-ready-list',
@@ -44,11 +44,11 @@ quantlab_render_start([
       <div class="container">
         <?= quantlab_render_crumbs([
             ['name' => 'Главная', 'path' => '/'],
-            ['name' => 'Продукты', 'path' => '/robots/'],
+            ['name' => 'Купить робота', 'path' => '/robots/'],
         ]) ?>
         <p class="eyebrow">Каталог</p>
-        <h1>Продукты</h1>
-        <p class="lead">Три раздела: роботы с заявкой, индикаторы и утилиты MQL4/MQL5. Для индикаторов и утилит на странице стоит виджет покупки вместо формы.</p>
+        <h1>Купить торгового робота</h1>
+        <p class="lead">Готовые алгоритмы AM QuantLab — для Финам, Тинькофф Инвестиции, Bybit, OKX и Binance. Цена стоит на карточке робота. Ниже также индикаторы и утилиты MQL4/MQL5: у них виджет покупки. Своего робота пишем от 20 000 ₽, заявка на <a href="/#contact">главной</a>.</p>
 
         <?php if (!$items): ?>
           <div class="glass pad empty-blog">

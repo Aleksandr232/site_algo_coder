@@ -1063,7 +1063,7 @@ function quantlab_render_ready_page(string $slug): void
       <article class="container ready-page">
         <?= quantlab_render_crumbs([
             ['name' => 'Главная', 'path' => '/'],
-            ['name' => 'Продукты', 'path' => '/robots/'],
+            ['name' => 'Купить робота', 'path' => '/robots/'],
             ['name' => $row['title'], 'path' => $url],
         ]) ?>
         <p class="eyebrow"><?= quantlab_h($categoryLabel) ?> · <?= quantlab_h($venueLabel) ?></p>

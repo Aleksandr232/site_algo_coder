@@ -131,6 +131,7 @@ foreach ($posts as $i => $item) {
             <p class="lead">
               Пишем торговых роботов под Финам, Тинькофф Инвестиции, Bybit, OKX и Binance.
               Исполнение через официальные API. Стек — Node.js и Go.
+              Можно <a href="/robots/">купить торгового робота</a> из каталога или заказать своего — от 20 000 ₽.
             </p>
             <div class="hero-actions">
               <a class="btn" href="#venues">Площадки</a>
@@ -401,8 +402,8 @@ foreach ($posts as $i => $item) {
         <div class="container">
           <div class="section-head">
             <p class="eyebrow">Продукты</p>
-            <h2>Можно взять уже собранное</h2>
-            <p>Роботы, индикаторы и утилиты MQL4/MQL5.</p>
+            <h2>Купить торгового робота</h2>
+            <p>Готовые роботы, индикаторы и утилиты MQL4/MQL5. Цена на карточке.</p>
           </div>
           <?php quantlab_render_ready_home($readyRobots); ?>
           <p class="home-blog-more"><a class="btn btn-ghost" href="/robots/">Все продукты</a></p>
@@ -739,7 +740,7 @@ foreach ($posts as $i => $item) {
         <p class="footer-links">
           <a href="/">Главная</a>
           <a href="/blog/">Блог</a>
-          <a href="/robots/">Продукты</a>
+          <a href="/robots/">Купить торгового робота</a>
           <a href="#case">Кейсы</a>
           <a href="#author">Автор</a>
           <a href="#contact">Контакт</a>
