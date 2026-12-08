@@ -3363,6 +3363,21 @@ button.parsed-stamp.is-loading {
   margin-top: 20px;
 }
 
+.admin-venues {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px 14px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.admin-venues legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .admin-form label {
   display: grid;
   gap: 8px;

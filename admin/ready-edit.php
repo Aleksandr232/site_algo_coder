@@ -24,6 +24,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_FILES['photos'] ?? [],
             (array) ($_POST['remove_images'] ?? [])
         );
+        $installer = is_array($row) ? (string) ($row['installer'] ?? '') : '';
+        $installerName = is_array($row) ? (string) ($row['installer_name'] ?? '') : '';
+        if (!empty($_POST['remove_installer'])) {
+            quantlab_ready_delete_installer($installer);
+            $installer = '';
+            $installerName = '';
+        }
+        $upload = $_FILES['installer'] ?? [];
+        if ((int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            $stored = quantlab_ready_store_installer($upload);
+            if ($installer !== '' && $installer !== $stored['path']) {
+                quantlab_ready_delete_installer($installer);
+            }
+            $installer = $stored['path'];
+            $installerName = $stored['name'];
+        }
         $cover = trim((string) ($_POST['cover'] ?? ''));
         if (!in_array($cover, $images, true)) {
             $previous = is_array($row) ? trim((string) ($row['image'] ?? '')) : '';
@@ -60,7 +76,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'slug' => $slug,
             'description' => $description,
             'price' => $_POST['price'] ?? '',
-            'venue' => $_POST['venue'] ?? 'finam',
+            'venues' => (array) ($_POST['venues'] ?? []),
+            'installer' => $installer,
+            'installer_name' => $installerName,
             'category' => $_POST['category'] ?? 'robot',
             'image' => $cover,
             'images' => $images,
@@ -84,7 +102,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $row['seo_title'] = $seoTitle ?? ($row['seo_title'] ?? '');
         $row['seo_description'] = $seo ?? ($row['seo_description'] ?? '');
         $row['status'] = !empty($_POST['visible']) ? 'visible' : 'hidden';
-        $row['venue'] = (string) ($_POST['venue'] ?? 'finam');
+        $row['venues'] = (array) ($_POST['venues'] ?? []);
+        $row['installer'] = $installer ?? '';
+        $row['installer_name'] = $installerName ?? '';
         $row['category'] = (string) ($_POST['category'] ?? 'robot');
         $row['buy_html'] = (string) ($_POST['buy_html'] ?? '');
         if ($keptImages !== null) {
@@ -128,15 +148,19 @@ $slugJs = <<<'JS'
   });
   sync();
   var category = document.querySelector("[name=category]");
-  var venue = document.querySelector("[name=venue]");
+  var venueBoxes = document.querySelectorAll("[name='venues[]']");
   var buy = document.getElementById("buy-html-field");
   function toggleBuy() {
     if (!buy) return;
-    var on = (category && (category.value === "mql" || category.value === "indicator")) || (venue && venue.value === "mql");
+    var mql = false;
+    venueBoxes.forEach(function (box) {
+      if (box.checked && box.value === "mql") mql = true;
+    });
+    var on = (category && (category.value === "mql" || category.value === "indicator")) || mql;
     buy.hidden = !on;
   }
   if (category) category.addEventListener("change", toggleBuy);
-  if (venue) venue.addEventListener("change", toggleBuy);
+  venueBoxes.forEach(function (box) { box.addEventListener("change", toggleBuy); });
   toggleBuy();
   var labels = {
     title: "title",
@@ -265,7 +289,7 @@ JS;
           <label class="admin-paste">
             Вставить описание целиком
             <textarea id="product-paste" name="paste" rows="8" placeholder="**Title:** ...&#10;**Description:** ...&#10;**Keywords:** ...&#10;**Slug:** slug-produkta&#10;&#10;---&#10;&#10;Текст со ссылками: [каталог](https://amquantlab.ru/robots/)"></textarea>
-            <span class="field-hint">Как в блоге: Title, Description, Keywords, Slug и markdown. Поля заполнятся сами. Цена, раздел и площадка остаются в форме.</span>
+            <span class="field-hint">Как в блоге: Title, Description, Keywords, Slug и markdown. Поля заполнятся сами. Цена, раздел и площадки остаются в форме.</span>
           </label>
           <p class="hero-actions" style="margin:0">
             <button class="btn btn-ghost" type="button" id="product-parse">Разложить по полям</button>
@@ -288,14 +312,18 @@ JS;
             </select>
             <span class="field-hint">Роботы, индикаторы и утилиты MQL4/MQL5 идут отдельными блоками каталога.</span>
           </label>
-          <label>
-            Площадка
-            <select name="venue">
-              <?php foreach ($venues as $key => $label): ?>
-                <option value="<?= quantlab_h($key) ?>" <?= (($row['venue'] ?? 'finam') === $key) ? 'selected' : '' ?>><?= quantlab_h($label) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
+          <?php $selectedVenues = is_array($row) ? quantlab_ready_venues_of($row) : ['finam']; ?>
+          <fieldset class="admin-venues">
+            <legend>Площадки</legend>
+            <?php foreach ($venues as $key => $label): ?>
+              <?php if ($key === 'multi') { continue; } ?>
+              <label class="check-row">
+                <input type="checkbox" name="venues[]" value="<?= quantlab_h($key) ?>" <?= in_array($key, $selectedVenues, true) ? 'checked' : '' ?> />
+                <?= quantlab_h($label) ?>
+              </label>
+            <?php endforeach; ?>
+            <span class="field-hint">Можно отметить сразу несколько. На карточке они выводятся через точку.</span>
+          </fieldset>
           <label>
             Цена
             <input type="text" name="price" required value="<?= quantlab_h($row['price'] ?? '') ?>" placeholder="45 000 ₽" />
@@ -345,7 +373,19 @@ JS;
               <?php endforeach; ?>
             </div>
           <?php endif; ?>
-          <label id="buy-html-field" <?= quantlab_ready_is_mql($row ?: ['category' => 'robot', 'venue' => 'finam']) ? '' : 'hidden' ?>>
+          <label>
+            Установочный файл
+            <input type="file" name="installer" accept=".zip,.rar,.7z,.exe,.msi,.mq4,.mq5,.ex4,.ex5,.pdf" />
+            <span class="field-hint">zip, rar, 7z, exe, msi, mq4, mq5, ex4, ex5 или pdf, до 40 МБ. После сохранения файл появится на странице продукта, его можно скачать.</span>
+          </label>
+          <?php if (is_array($row) && !empty($row['installer'])): ?>
+            <p class="field-hint">Сейчас: <a href="<?= quantlab_h((string) $row['installer']) ?>"><?= quantlab_h((string) ($row['installer_name'] ?: 'файл')) ?></a></p>
+            <label class="check-row">
+              <input type="checkbox" name="remove_installer" value="1" />
+              Удалить установочный файл
+            </label>
+          <?php endif; ?>
+          <label id="buy-html-field" <?= quantlab_ready_is_mql($row ?: ['category' => 'robot', 'venues' => ['finam']]) ? '' : 'hidden' ?>>
             HTML-виджет покупки
             <textarea name="buy_html" rows="8" placeholder="<script src=&quot;...&quot;></script> или iframe виджета"><?= quantlab_h($row['buy_html'] ?? '') ?></textarea>
             <span class="field-hint">Для индикаторов и утилит MQL4/MQL5. Код вставляется как есть. На сайте вместо «Оставить заявку» будет блок «Купить» с этим виджетом.</span>

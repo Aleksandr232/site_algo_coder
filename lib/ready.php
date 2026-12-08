@@ -40,10 +40,63 @@ function quantlab_ready_categories(): array
     ];
 }
 
+function quantlab_ready_parse_venues($raw, string $fallback = ''): array
+{
+    $known = quantlab_ready_venues();
+    if (is_string($raw)) {
+        $raw = trim($raw);
+        if ($raw !== '' && $raw[0] === '[') {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        } elseif ($raw !== '') {
+            $raw = preg_split('/\s*,\s*/', $raw) ?: [];
+        } else {
+            $raw = [];
+        }
+    }
+    if (!is_array($raw)) {
+        $raw = [];
+    }
+    if ($fallback !== '') {
+        $raw[] = $fallback;
+    }
+    $picked = [];
+    foreach ($raw as $key) {
+        $key = trim((string) $key);
+        if ($key === '' || !isset($known[$key]) || isset($picked[$key])) {
+            continue;
+        }
+        $picked[$key] = $key;
+    }
+    if (count($picked) > 1) {
+        unset($picked['multi']);
+    }
+    return array_values($picked);
+}
+
+function quantlab_ready_venues_of(array $row): array
+{
+    $list = quantlab_ready_parse_venues($row['venues'] ?? [], (string) ($row['venue'] ?? ''));
+    return $list ?: ['finam'];
+}
+
+function quantlab_ready_venue_label(array $row): string
+{
+    $names = quantlab_ready_venues();
+    $labels = [];
+    foreach (quantlab_ready_venues_of($row) as $key) {
+        $labels[] = $names[$key] ?? $key;
+    }
+    return implode(' · ', $labels);
+}
+
 function quantlab_ready_is_mql(array $row): bool
 {
     $category = (string) ($row['category'] ?? '');
-    return $category === 'mql' || $category === 'indicator' || ($row['venue'] ?? '') === 'mql';
+    if ($category === 'mql' || $category === 'indicator') {
+        return true;
+    }
+    return in_array('mql', quantlab_ready_venues_of($row), true);
 }
 
 function quantlab_ready_has_widget(array $row): bool
@@ -53,10 +106,17 @@ function quantlab_ready_has_widget(array $row): bool
 
 function quantlab_ready_normalize(array $row): array
 {
-    $venue = (string) ($row['venue'] ?? 'finam');
-    if (!isset(quantlab_ready_venues()[$venue])) {
-        $venue = 'finam';
+    $venues = quantlab_ready_parse_venues($row['venues'] ?? [], (string) ($row['venue'] ?? ''));
+    if (!$venues) {
+        $venues = ['finam'];
     }
+    $venue = $venues[0];
+    $installer = trim((string) ($row['installer'] ?? ''));
+    if (!preg_match('#^/uploads/ready/files/[a-zA-Z0-9._-]+$#', $installer)) {
+        $installer = '';
+    }
+    $installerName = trim((string) ($row['installer_name'] ?? ''));
+    $installerName = str_replace(["\0", '/', '\\'], '', $installerName);
     $category = (string) ($row['category'] ?? 'robot');
     if (!isset(quantlab_ready_categories()[$category])) {
         $category = 'robot';
@@ -77,6 +137,9 @@ function quantlab_ready_normalize(array $row): array
         'description' => (string) ($row['description'] ?? ''),
         'price' => (string) ($row['price'] ?? ''),
         'venue' => $venue,
+        'venues' => $venues,
+        'installer' => $installer,
+        'installer_name' => $installer !== '' ? $installerName : '',
         'category' => $category,
         'image' => $cover,
         'images' => $images,
@@ -127,15 +190,17 @@ function quantlab_ready_insert_row(PDO $pdo, array $row): void
         ? json_encode(array_values($images), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
         : null;
     $st = $pdo->prepare(
-        'INSERT INTO ready_robots (slug, status, sort_order, title, description, price, venue, image, images, category, buy_html, keywords, seo_title, seo_description, created_at, updated_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        'INSERT INTO ready_robots (slug, status, sort_order, title, description, price, venue, venues, installer, installer_name, image, images, category, buy_html, keywords, seo_title, seo_description, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
          ON DUPLICATE KEY UPDATE
             status=VALUES(status), sort_order=VALUES(sort_order), title=VALUES(title),
             description=VALUES(description), price=VALUES(price), venue=VALUES(venue),
+            venues=VALUES(venues), installer=VALUES(installer), installer_name=VALUES(installer_name),
             image=VALUES(image), images=VALUES(images), category=VALUES(category),
             buy_html=VALUES(buy_html), keywords=VALUES(keywords), seo_title=VALUES(seo_title),
             seo_description=VALUES(seo_description), updated_at=VALUES(updated_at)'
     );
+    $venuesJson = json_encode(array_values($row['venues'] ?? [$row['venue']]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $st->execute([
         $row['slug'],
         $row['status'],
@@ -144,6 +209,9 @@ function quantlab_ready_insert_row(PDO $pdo, array $row): void
         $row['description'],
         $row['price'],
         $row['venue'],
+        $venuesJson,
+        ($row['installer'] ?? '') !== '' ? $row['installer'] : null,
+        ($row['installer_name'] ?? '') !== '' ? $row['installer_name'] : null,
         $row['image'] !== '' ? $row['image'] : null,
         $imagesJson,
         $row['category'] ?? 'robot',
@@ -223,6 +291,53 @@ function quantlab_ready_delete_image(?string $path): void
     if (is_file($file)) {
         unlink($file);
     }
+}
+
+function quantlab_ready_files_dir(): string
+{
+    $dir = quantlab_ready_uploads_dir() . DIRECTORY_SEPARATOR . 'files';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0775, true);
+    }
+    return $dir;
+}
+
+function quantlab_ready_delete_installer(?string $path): void
+{
+    if (!$path || !preg_match('#^/uploads/ready/files/([a-zA-Z0-9._-]+)$#', $path, $match)) {
+        return;
+    }
+    $file = quantlab_ready_files_dir() . DIRECTORY_SEPARATOR . $match[1];
+    if (is_file($file)) {
+        unlink($file);
+    }
+}
+
+function quantlab_ready_store_installer(array $file): array
+{
+    $error = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($error !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
+        throw new InvalidArgumentException('Не удалось загрузить установочный файл');
+    }
+    if (($file['size'] ?? 0) > 40 * 1024 * 1024) {
+        throw new InvalidArgumentException('Установочный файл больше 40 МБ');
+    }
+    $original = trim((string) ($file['name'] ?? 'file'));
+    $original = str_replace(["\0", '/', '\\'], '', $original);
+    $ext = strtolower(pathinfo($original, PATHINFO_EXTENSION));
+    $allowed = ['zip', 'rar', '7z', 'exe', 'msi', 'mq4', 'mq5', 'ex4', 'ex5', 'pdf'];
+    if (!in_array($ext, $allowed, true)) {
+        throw new InvalidArgumentException('Файл должен быть zip, rar, 7z, exe, msi, mq4, mq5, ex4, ex5 или pdf');
+    }
+    $stored = date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $dest = quantlab_ready_files_dir() . DIRECTORY_SEPARATOR . $stored;
+    if (!move_uploaded_file($file['tmp_name'], $dest)) {
+        throw new InvalidArgumentException('Не удалось сохранить установочный файл');
+    }
+    return [
+        'path' => '/uploads/ready/files/' . $stored,
+        'name' => $original !== '' ? $original : $stored,
+    ];
 }
 
 function quantlab_ready_cover_path(array $images, string $cover): string
@@ -363,10 +478,18 @@ function quantlab_ready_save(array $input, ?string $currentSlug = null): array
     if ($price === '') {
         throw new InvalidArgumentException('Укажите цену');
     }
-    $venue = (string) ($input['venue'] ?? 'finam');
-    if (!isset(quantlab_ready_venues()[$venue])) {
-        throw new InvalidArgumentException('Выберите площадку');
+    $venues = array_key_exists('venues', $input)
+        ? quantlab_ready_parse_venues($input['venues'], '')
+        : quantlab_ready_parse_venues([], (string) ($input['venue'] ?? ''));
+    if (!$venues) {
+        throw new InvalidArgumentException('Выберите хотя бы одну площадку');
     }
+    $venue = $venues[0];
+    $installer = trim((string) ($input['installer'] ?? ''));
+    if (!preg_match('#^/uploads/ready/files/[a-zA-Z0-9._-]+$#', $installer)) {
+        $installer = '';
+    }
+    $installerName = trim(str_replace(["\0", '/', '\\'], '', (string) ($input['installer_name'] ?? '')));
     $category = (string) ($input['category'] ?? 'robot');
     if (!isset(quantlab_ready_categories()[$category])) {
         throw new InvalidArgumentException('Выберите раздел');
@@ -402,6 +525,9 @@ function quantlab_ready_save(array $input, ?string $currentSlug = null): array
         'description' => $description,
         'price' => $price,
         'venue' => $venue,
+        'venues' => $venues,
+        'installer' => $installer,
+        'installer_name' => $installer !== '' ? $installerName : '',
         'category' => $category,
         'image' => $image,
         'images' => $images,
@@ -474,6 +600,7 @@ function quantlab_ready_delete(string $slug): void
         foreach (array_unique($paths) as $path) {
             quantlab_ready_delete_image($path);
         }
+        quantlab_ready_delete_installer((string) ($row['installer'] ?? ''));
     }
     quantlab_ready_remove_public_dir($slug);
     $pdo = function_exists('quantlab_db') ? quantlab_db() : null;
@@ -627,8 +754,7 @@ function quantlab_ready_seo_description(array $row): string
     }
     $desc = quantlab_ready_plain((string) ($row['description'] ?? ''));
     $price = quantlab_ready_price_label((string) ($row['price'] ?? ''));
-    $venues = quantlab_ready_venues();
-    $venue = $venues[$row['venue'] ?? ''] ?? '';
+    $venue = quantlab_ready_venue_label($row);
     $base = $desc !== '' ? $desc : 'Готовый торговый робот AM QuantLab.';
     $tail = trim($venue . ($price !== '' ? ' · ' . $price : ''));
     $text = $tail !== '' ? $base . ' ' . $tail : $base;
@@ -702,7 +828,7 @@ function quantlab_render_ready_card(array $row, array $venues): void
     $category = (string) ($row['category'] ?? 'robot');
     $eyebrow = ($category === 'mql' || $category === 'indicator')
         ? ($categories[$category] ?? 'MQL4/MQL5')
-        : ($venues[$row['venue']] ?? (string) $row['venue']);
+        : quantlab_ready_venue_label($row);
     $image = trim((string) ($row['image'] ?? ''));
     $href = quantlab_h($url) . ($widget ? '#buy' : '#order');
     $cta = $widget ? 'Купить' : 'Оставить заявку';
@@ -722,6 +848,9 @@ function quantlab_render_ready_card(array $row, array $venues): void
                   <strong class="ready-price"><?= quantlab_h(quantlab_ready_price_label((string) $row['price'])) ?></strong>
                   <a class="btn" href="<?= $href ?>"><?= quantlab_h($cta) ?></a>
                 </div>
+                <?php if (trim((string) ($row['installer'] ?? '')) !== ''): ?>
+                  <p class="field-hint"><a href="<?= quantlab_h((string) $row['installer']) ?>" download="<?= quantlab_h((string) ($row['installer_name'] ?? 'file')) ?>">Скачать установочный файл</a></p>
+                <?php endif; ?>
               </article>
     <?php
 }
@@ -993,7 +1122,12 @@ function quantlab_render_ready_page(string $slug): void
     $image = $images[0] ?? trim((string) ($row['image'] ?? ''));
     $venues = quantlab_ready_venues();
     $categories = quantlab_ready_categories();
-    $venueLabel = $venues[$row['venue']] ?? $row['venue'];
+    $venueLabel = quantlab_ready_venue_label($row);
+    $installer = trim((string) ($row['installer'] ?? ''));
+    $installerName = trim((string) ($row['installer_name'] ?? ''));
+    if ($installerName === '') {
+        $installerName = 'Установочный файл';
+    }
     $category = (string) ($row['category'] ?? 'robot');
     $categoryLabel = $categories[$category] ?? 'Роботы';
     $widget = quantlab_ready_has_widget($row);
@@ -1072,6 +1206,11 @@ function quantlab_render_ready_page(string $slug): void
           <p class="article-meta"><span class="badge badge-warn">Скрыт</span></p>
         <?php endif; ?>
         <p class="ready-price ready-page-price"><?= quantlab_h(quantlab_ready_price_label((string) $row['price'])) ?></p>
+        <?php if ($installer !== ''): ?>
+          <p class="hero-actions">
+            <a class="btn" href="<?= quantlab_h($installer) ?>" download="<?= quantlab_h($installerName) ?>">Скачать <?= quantlab_h($installerName) ?></a>
+          </p>
+        <?php endif; ?>
         <?php if ($images): ?>
           <figure class="ready-gallery">
             <img class="ready-gallery-main" id="ready-gallery-main" src="<?= quantlab_h($images[0]) ?>" alt="<?= quantlab_h($row['title']) ?>" />

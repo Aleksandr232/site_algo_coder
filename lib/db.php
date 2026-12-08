@@ -233,6 +233,9 @@ function quantlab_db_migrate(PDO $pdo): void
         quantlab_db_ensure_column($pdo, 'ready_robots', 'category', "category VARCHAR(32) NOT NULL DEFAULT 'robot'");
         quantlab_db_ensure_column($pdo, 'ready_robots', 'images', 'images TEXT NULL');
         quantlab_db_ensure_column($pdo, 'ready_robots', 'buy_html', 'buy_html MEDIUMTEXT NULL');
+        quantlab_db_ensure_column($pdo, 'ready_robots', 'venues', 'venues TEXT NULL');
+        quantlab_db_ensure_column($pdo, 'ready_robots', 'installer', 'installer VARCHAR(500) NULL');
+        quantlab_db_ensure_column($pdo, 'ready_robots', 'installer_name', 'installer_name VARCHAR(255) NULL');
         quantlab_db_ensure_column($pdo, 'strategies', 'bybit_market', 'bybit_market VARCHAR(16) NULL');
         quantlab_db_ensure_column($pdo, 'strategies', 'since_date', 'since_date DATE NULL');
         quantlab_db_ensure_column($pdo, 'strategies', 'start_balance', 'start_balance VARCHAR(32) NULL');
