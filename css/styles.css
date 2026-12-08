@@ -1865,7 +1865,7 @@ button.parsed-stamp.is-loading {
   overflow: hidden;
 }
 
-.form input,
+.form input:not([type="checkbox"]):not([type="radio"]),
 .form select,
 .form textarea {
   width: 100%;
@@ -1879,7 +1879,7 @@ button.parsed-stamp.is-loading {
   outline: none;
 }
 
-.form input:focus,
+.form input:not([type="checkbox"]):not([type="radio"]):focus,
 .form select:focus,
 .form textarea:focus {
   border-color: rgba(61, 255, 164, 0.55);
@@ -3372,10 +3372,13 @@ button.parsed-stamp.is-loading {
   margin: 0;
 }
 
-.admin-venues legend {
-  padding: 0 6px;
-  color: var(--muted);
-  font-size: 13px;
+.admin-venues .check-row input {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #3dffa4;
+  flex: 0 0 auto;
 }
 
 .admin-form label {

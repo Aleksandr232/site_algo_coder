@@ -185,6 +185,11 @@ function quantlab_ready_write_file(array $items): void
 
 function quantlab_ready_insert_row(PDO $pdo, array $row): void
 {
+    if (function_exists('quantlab_db_ensure_column')) {
+        quantlab_db_ensure_column($pdo, 'ready_robots', 'venues', 'venues TEXT NULL');
+        quantlab_db_ensure_column($pdo, 'ready_robots', 'installer', 'installer VARCHAR(500) NULL');
+        quantlab_db_ensure_column($pdo, 'ready_robots', 'installer_name', 'installer_name VARCHAR(255) NULL');
+    }
     $images = $row['images'] ?? [];
     $imagesJson = $images
         ? json_encode(array_values($images), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
@@ -567,6 +572,11 @@ function quantlab_ready_save(array $input, ?string $currentSlug = null): array
                 quantlab_dt_sql($row['created_at']) ?: date('Y-m-d H:i:s'),
                 quantlab_dt_sql($row['updated_at']) ?: date('Y-m-d H:i:s'),
             ]);
+            $venuesJson = json_encode(array_values($row['venues'] ?? [$row['venue']]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            try {
+                $pdo->prepare('UPDATE ready_robots SET venues = ? WHERE slug = ?')->execute([$venuesJson, $row['slug']]);
+            } catch (Throwable $ignored) {
+            }
         }
     } else {
         $items = quantlab_ready_read_file();
