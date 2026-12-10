@@ -46,6 +46,29 @@ quantlab_render_start([
           <h2>Индикатор и стратегия</h2>
           <p><?= quantlab_h((string) $doc['indicator']) ?></p>
           <p>Один и тот же индикатор встречается в разных классах. Скользящая средняя в трендовой стратегии показывает направление, а в стратегии возврата — середину, от которой цена ушла. Смысл задаёт правило, а не название линии на графике.</p>
+          <h2>Что обычно эффективнее</h2>
+          <p><?= quantlab_h((string) $doc['effectiveness']['note']) ?></p>
+        </div>
+        <?php
+        $byId = [];
+        foreach ($doc['families'] as $family) {
+            $byId[$family['id']] = $family;
+        }
+        foreach ($doc['effectiveness']['picks'] as $pick):
+            $family = $byId[$pick['id']] ?? null;
+            if (!$family) {
+                continue;
+            }
+        ?>
+          <article class="glass pad" style="margin-bottom:16px">
+            <p class="eyebrow"><?= quantlab_h((string) $pick['place']) ?></p>
+            <h3><?= quantlab_h((string) $family['title']) ?></h3>
+            <p><?= quantlab_h((string) $pick['why']) ?></p>
+          </article>
+        <?php endforeach; ?>
+        <div class="prose">
+          <p><?= quantlab_h((string) $doc['effectiveness']['narrow']) ?></p>
+          <p><?= quantlab_h((string) $doc['effectiveness']['skip']) ?></p>
         </div>
 
         <h2>Классы</h2>
@@ -59,6 +82,7 @@ quantlab_render_start([
                 <li><?= quantlab_h((string) $line) ?></li>
               <?php endforeach; ?>
             </ul>
+            <p><strong>Насколько эффективна.</strong> <?= quantlab_h((string) $item['edge']) ?></p>
             <p><strong>Где уместна.</strong> <?= quantlab_h((string) $item['fits']) ?></p>
             <p><strong>Где ломается.</strong> <?= quantlab_h((string) $item['fails']) ?></p>
             <p><strong>Что записать роботу.</strong> <?= quantlab_h((string) $item['robot']) ?></p>
