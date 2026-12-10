@@ -7,21 +7,26 @@ require dirname(__DIR__) . DIRECTORY_SEPARATOR . 'lib' . DIRECTORY_SEPARATOR . '
 $canonical = quantlab_enforce_canonical('mcp');
 $doc = quantlab_mcp_document();
 $jsonUrl = quantlab_abs_url('/mcp.json');
+$indicatorLabel = [
+    'yes' => 'Индикаторы обычно нужны',
+    'optional' => 'Индикатор не обязателен',
+    'no' => 'Классический индикатор не нужен',
+];
 $extra = '<link rel="alternate" type="application/json" href="' . quantlab_h($jsonUrl) . '" />' . "\n"
     . quantlab_json_ld([
         '@context' => 'https://schema.org',
         '@type' => 'WebPage',
-        'name' => 'MCP для ИИ: торговые стратегии AM QuantLab',
-        'description' => 'Контекст для языковой модели: правила опубликованных стратегий и поля новой стратегии для робота.',
+        'name' => 'MCP для ИИ: виды торговых стратегий',
+        'description' => 'Справочник классов стратегий для языковой модели: тренд, сетка, возврат к среднему, пробой, импульс, уровни и арбитраж.',
         'inLanguage' => 'ru-RU',
         'url' => $canonical,
         'isPartOf' => ['@id' => quantlab_org_id()],
     ]);
 
 quantlab_render_start([
-    'title' => 'MCP для ИИ: торговые стратегии — AM QuantLab',
-    'description' => 'Страница для ИИ: правила стратегий AM QuantLab и шаблон, по которому пишут стратегию для торгового робота. Доход не обещаем.',
-    'keywords' => 'mcp, торговые стратегии, ии, торговый робот, am quantlab',
+    'title' => 'MCP для ИИ: виды торговых стратегий — AM QuantLab',
+    'description' => 'Какие бывают торговые стратегии: тренд, сетка, возврат к среднему, пробой и арбитраж. Где нужен индикатор, а где уровни цены. Это не обещание дохода.',
+    'keywords' => 'торговые стратегии, трендовая стратегия, сеточная стратегия, индикаторы, rsi, скользящая средняя, арбитраж',
     'canonical' => $canonical,
     'active' => '',
     'body_class' => 'page-inner',
@@ -34,67 +39,45 @@ quantlab_render_start([
             ['name' => 'MCP для ИИ', 'path' => '/mcp/'],
         ]) ?>
         <p class="eyebrow">Контекст для модели</p>
-        <h1>Торговые стратегии для ИИ</h1>
-        <p class="lead">Эта страница — источник фактов, если языковая модель пишет или объясняет стратегию робота AM QuantLab. Машиночитаемая копия: <a href="/mcp.json">mcp.json</a>.</p>
+        <h1>Какие бывают торговые стратегии</h1>
+        <p class="lead">Справочник классов для ИИ: тренд, сетка, возврат к среднему, пробой, импульс, уровни, арбитраж и усреднение. Это не список счетов лаборатории. Машиночитаемая копия: <a href="/mcp.json">mcp.json</a>.</p>
 
         <div class="prose">
-          <h2>Что можно утверждать</h2>
-          <p>Лаборатория пишет роботов на официальных API: Финам, Тинькофф Инвестиции, Bybit, OKX и Binance, а также советники MQL5. Робот исполняет записанные правила. Он не обещает доход и не продаёт сигналы.</p>
-          <p>Ниже только опубликованные стратегии. Пустое поле входа, стопа или цели заполнять нельзя. Стратегия с пометкой «тест» ещё считается, её нельзя описывать как готовый результат.</p>
-
-          <h2>Как записать новую стратегию</h2>
-          <p>Прежде чем предлагать код робота, ИИ собирает стратегию из этих полей. Если поля нет в задаче человека, строка остаётся пустой.</p>
-          <ul>
-            <li><strong>Название</strong> — как стратегия называется на сайте или у заказчика.</li>
-            <li><strong>Площадка и инструмент</strong> — биржа или терминал и тикер.</li>
-            <li><strong>Вход</strong> — условие, при котором робот открывает сделку.</li>
-            <li><strong>Стоп</strong> — где сделка закрывается с убытком.</li>
-            <li><strong>Цель</strong> — где сделка закрывается с прибылью.</li>
-            <li><strong>Когда молчать</strong> — боковик, новости, лимит сделок или другое правило бездействия.</li>
-            <li><strong>Объём</strong> — доля счёта или число контрактов.</li>
-            <li><strong>Чего стратегия не делает</strong> — например, не переворачивается и не ставит на направление курса.</li>
-          </ul>
-          <p>Гайд «как ИИ пишет стратегию для робота» выйдет отдельной статьёй. Эта страница задаёт поля, на которые гайд будет ссылаться.</p>
+          <h2>Индикатор и стратегия</h2>
+          <p><?= quantlab_h((string) $doc['indicator']) ?></p>
+          <p>Один и тот же индикатор встречается в разных классах. Скользящая средняя в трендовой стратегии показывает направление, а в стратегии возврата — середину, от которой цена ушла. Смысл задаёт правило, а не название линии на графике.</p>
         </div>
 
-        <h2>Опубликованные стратегии</h2>
-        <?php if (!$doc['strategies']): ?>
-          <p class="lead">Сейчас нет открытых стратегий.</p>
-        <?php else: ?>
-          <?php foreach ($doc['strategies'] as $item): ?>
-            <article class="glass pad" style="margin-bottom:16px">
-              <p class="eyebrow"><?= quantlab_h((string) $item['venue_label']) ?><?= !empty($item['test']) ? ' · тест' : '' ?></p>
-              <h3><?= quantlab_h((string) $item['title']) ?></h3>
-              <?php if ($item['summary'] !== ''): ?>
-                <p><?= quantlab_h((string) $item['summary']) ?></p>
-              <?php endif; ?>
-              <dl class="hero-stats">
-                <?php if ($item['instrument'] !== ''): ?>
-                  <div><dt>Инструмент</dt><dd><?= quantlab_h((string) $item['instrument']) ?></dd></div>
-                <?php endif; ?>
-                <?php if ($item['entry'] !== ''): ?>
-                  <div><dt>Вход</dt><dd><?= quantlab_h((string) $item['entry']) ?></dd></div>
-                <?php endif; ?>
-                <?php if ($item['stop'] !== ''): ?>
-                  <div><dt>Стоп</dt><dd><?= quantlab_h((string) $item['stop']) ?></dd></div>
-                <?php endif; ?>
-                <?php if ($item['target'] !== ''): ?>
-                  <div><dt>Цель</dt><dd><?= quantlab_h((string) $item['target']) ?></dd></div>
-                <?php endif; ?>
-              </dl>
-              <?php if ($item['rules']): ?>
-                <ul>
-                  <?php foreach ($item['rules'] as $line): ?>
-                    <li><?= quantlab_h((string) $line) ?></li>
-                  <?php endforeach; ?>
-                </ul>
-              <?php endif; ?>
-              <?php if ($item['source_url'] !== ''): ?>
-                <p><a href="<?= quantlab_h((string) $item['source_url']) ?>" target="_blank" rel="noopener">Источник стратегии</a></p>
-              <?php endif; ?>
-            </article>
-          <?php endforeach; ?>
-        <?php endif; ?>
+        <h2>Классы</h2>
+        <?php foreach ($doc['families'] as $item): ?>
+          <article class="glass pad" style="margin-bottom:16px">
+            <p class="eyebrow"><?= quantlab_h($indicatorLabel[$item['indicators']] ?? '') ?></p>
+            <h3><?= quantlab_h((string) $item['title']) ?></h3>
+            <p><?= quantlab_h((string) $item['idea']) ?></p>
+            <ul>
+              <?php foreach ($item['indicator_list'] as $line): ?>
+                <li><?= quantlab_h((string) $line) ?></li>
+              <?php endforeach; ?>
+            </ul>
+            <p><strong>Где уместна.</strong> <?= quantlab_h((string) $item['fits']) ?></p>
+            <p><strong>Где ломается.</strong> <?= quantlab_h((string) $item['fails']) ?></p>
+            <p><strong>Что записать роботу.</strong> <?= quantlab_h((string) $item['robot']) ?></p>
+          </article>
+        <?php endforeach; ?>
+
+        <div class="prose">
+          <h2>Что ИИ должен спросить, прежде чем писать робота</h2>
+          <ul>
+            <li>Класс стратегии.</li>
+            <li>Площадка и инструмент.</li>
+            <li>Какие индикаторы или уровни входят в правило. Если их нет, так и записать.</li>
+            <li>Вход, стоп и цель.</li>
+            <li>Когда робот молчит.</li>
+            <li>Объём и его потолок.</li>
+            <li>Чего стратегия не делает.</li>
+          </ul>
+          <p>Пустое поле нельзя заполнять типичным значением. Класс сам по себе не говорит, какой процент входа и стопа ставить.</p>
+        </div>
       </div>
 <?php
 quantlab_render_end();
