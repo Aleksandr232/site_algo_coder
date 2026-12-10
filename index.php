@@ -741,6 +741,7 @@ foreach ($posts as $i => $item) {
           <a href="/">Главная</a>
           <a href="/blog/">Блог</a>
           <a href="/robots/">Купить торгового робота</a>
+          <a href="/mcp/">Для ИИ</a>
           <a href="#case">Кейсы</a>
           <a href="#author">Автор</a>
           <a href="#contact">Контакт</a>

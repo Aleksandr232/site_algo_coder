@@ -691,6 +691,7 @@ function quantlab_render_end(): void
           <a href="/">Главная</a>
           <a href="/blog/">Блог</a>
           <a href="/robots/">Купить торгового робота</a>
+          <a href="/mcp/">Для ИИ</a>
           <a href="/#case">Кейсы</a>
           <a href="/#author">Автор</a>
           <a href="/#faq">FAQ</a>

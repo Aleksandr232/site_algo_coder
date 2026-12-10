@@ -359,6 +359,71 @@ function quantlab_strategies_visible(): array
     }));
 }
 
+function quantlab_mcp_strategy(array $row): array
+{
+    $venues = quantlab_strategy_venues();
+    $venue = (string) ($row['venue'] ?? '');
+    $item = [
+        'slug' => (string) ($row['slug'] ?? ''),
+        'title' => (string) ($row['title'] ?? ''),
+        'venue' => $venue,
+        'venue_label' => $venues[$venue] ?? $venue,
+        'instrument' => (string) ($row['instrument'] ?? ''),
+        'summary' => (string) ($row['lead'] ?? ''),
+        'entry' => (string) ($row['entry'] ?? ''),
+        'stop' => (string) ($row['stop'] ?? ''),
+        'target' => (string) ($row['target'] ?? ''),
+        'rules' => quantlab_strategy_note_lines($row),
+        'source_url' => (string) ($row['source_url'] ?? ''),
+        'test' => !empty($row['is_test']),
+        'updated_at' => (string) ($row['updated_at'] ?? ''),
+    ];
+    if ($venue === 'bybit') {
+        $item['market'] = (string) ($row['bybit_market'] ?? '');
+    }
+    $comon = (string) ($row['comon_id'] ?? '');
+    if ($comon !== '') {
+        $item['comon_id'] = $comon;
+    }
+    return $item;
+}
+
+function quantlab_mcp_document(): array
+{
+    $strategies = [];
+    foreach (quantlab_strategies_visible() as $row) {
+        $strategies[] = quantlab_mcp_strategy($row);
+    }
+    $site = function_exists('quantlab_site_url') ? rtrim(quantlab_site_url(), '/') : 'https://amquantlab.ru';
+    return [
+        'name' => 'AM QuantLab MCP',
+        'language' => 'ru',
+        'site' => $site . '/',
+        'page' => $site . '/mcp/',
+        'machine' => $site . '/mcp.json',
+        'purpose' => 'Контекст для ИИ: опубликованные правила торговых стратегий и поля, без которых стратегию для робота писать нельзя.',
+        'limits' => [
+            'Не обещать доход и не подставлять проценты, которых нет в rules, entry, stop или target.',
+            'Не копировать живую кривую счёта. Если нужна цифра результата, её источник только source_url.',
+            'Исполнение только через официальный API. Без кликеров терминала.',
+            'Пустые entry, stop и target нельзя заполнять от себя.',
+            'Стратегия с test: true ещё считается. Её нельзя описывать как готовый результат.',
+        ],
+        'strategy_template' => [
+            'title' => '',
+            'venue' => 'Finam | T-Invest | Bybit | OKX | Binance | MQL5',
+            'instrument' => '',
+            'entry' => '',
+            'stop' => '',
+            'target' => '',
+            'when_flat' => '',
+            'size' => '',
+            'does_not' => '',
+        ],
+        'strategies' => $strategies,
+    ];
+}
+
 function quantlab_strategy_load(string $slug): ?array
 {
     foreach (quantlab_strategies_all() as $row) {
